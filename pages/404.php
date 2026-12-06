@@ -61,7 +61,7 @@ if(!defined('app')) {
 		
 		<p>the page you are looking for not avaible!</p>
 		
-		<a href="<?php echo $route->urlFor('home'); ?>" class="link_404">Go to Home</a>
+		<a href="<?php echo htmlspecialchars($route->urlFor('home'), ENT_QUOTES, 'UTF-8'); ?>" class="link_404">Go to Home</a>
 	</div>
 		</div>
 		</div>

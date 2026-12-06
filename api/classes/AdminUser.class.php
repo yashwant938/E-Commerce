@@ -8,52 +8,48 @@ class AdminUser
         self::$db = $db;
     }
 
-    public static function fetchUserByUsername($username){        
-        $db = self::$db;
-        try{          
-            $sql="SELECT * FROM admin_users WHERE username = :username LIMIT 1";
-            $stmt = $db->prepare($sql);
-
-            $params=array(
-                'username' => $username
-            );
-            $stmt->execute($params);
+    public static function fetchUserByUsername($username)
+    {
+        try {
+            $stmt = self::$db->prepare('SELECT * FROM admin_users WHERE username = :username AND active = 1 LIMIT 1');
+            $stmt->execute(['username' => (string) $username]);
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
-			if($result){
-				return $result;
-			}
-
-        }
-        catch(PDOException $e){
+            return $result ?: false;
+        } catch (PDOException $e) {
             return false;
         }
-        return false;
     }
-    
-    public static function addUserAuth($admin_id,$user_ip){        
-        $db = self::$db;
-        try
-        {         
-            $login_on = date("Y-m-d H:i:s", time());    
-            $sql="INSERT INTO admin_auth SET admin_id = :admin_id, login_on = :login_on, user_ip = :user_ip";
-            $stmt = $db->prepare($sql);
 
-            $params=array(
-                'admin_id' => $admin_id,
-                'login_on' => $login_on,
-                'user_ip' => $user_ip
+    public static function addUserAuth($admin_id, $user_ip)
+    {
+        try {
+            $stmt = self::$db->prepare(
+                'INSERT INTO admin_auth (admin_id, login_on, user_ip) VALUES (:admin_id, :login_on, :user_ip)'
             );
-            $stmt->execute($params);
-            if($stmt->rowCount()){
-                return true;
-            }
-
-        }
-        catch(PDOException $e){
+            $stmt->execute([
+                'admin_id' => (int) $admin_id,
+                'login_on' => date('Y-m-d H:i:s'),
+                'user_ip' => (string) $user_ip,
+            ]);
+            return $stmt->rowCount() > 0;
+        } catch (PDOException $e) {
             return false;
         }
-        return false;
+    }
+
+    public static function revokeSessions($admin_id)
+    {
+        try {
+            $stmt = self::$db->prepare(
+                'UPDATE admin_auth SET isactive = 0, logout_on = :logout_on WHERE admin_id = :admin_id AND isactive = 1'
+            );
+            $stmt->execute([
+                'logout_on' => date('Y-m-d H:i:s'),
+                'admin_id' => (int) $admin_id,
+            ]);
+            return true;
+        } catch (PDOException $e) {
+            return false;
+        }
     }
 }
-
-?>

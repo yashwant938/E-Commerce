@@ -47,7 +47,7 @@ body{
 <body>
 <div id="main">
     	<div class="fof">
-        		<h1>Error <?php echo $code; ?></h1>
+        		<h1>Error <?php echo (int) ($code ?? 500); ?></h1>
     	</div>
 </div>
 </body>

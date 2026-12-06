@@ -27,9 +27,12 @@ class EscrowStateMachine
     private $auditLog = [];
     private $webhookSecret;
 
-    public function __construct($webhookSecret = 'escrow_webhook_secret_key_2026_secure')
+    public function __construct($webhookSecret)
     {
-        $this->webhookSecret = (string) $webhookSecret;
+        if (!is_string($webhookSecret) || strlen($webhookSecret) < 16) {
+            throw new InvalidArgumentException('Escrow webhook secret must be at least 16 bytes.');
+        }
+        $this->webhookSecret = $webhookSecret;
     }
 
     /**

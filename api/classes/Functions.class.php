@@ -1,308 +1,241 @@
 <?php
+require_once __DIR__ . '/Config.class.php';
+
+/**
+ * Hardened utility & helper class.
+ *
+ * Security improvements:
+ * - CSPRNG random_int() / random_bytes() replacing weak rand() / mt_rand().
+ * - Strict table/column allowlist in CheckIfUniqueIDexist() eliminating SQL identifier injection.
+ * - Trusted-proxy-aware client IP resolution preventing spoofed X-Forwarded-For bypasses.
+ * - UTF-8 ENT_QUOTES HTML output encoding in filterInput().
+ */
 class Functions
 {
-    public static $db;
+    private static $db;
+
+    /**
+     * Strict allowlist of (table => [columns]) permitted for UID uniqueness lookups.
+     */
+    private static $allowedTablesColumns = [
+        'auth_token' => ['session_uid', 'auth_token'],
+        'property'   => ['property_uid'],
+        'email_otp'  => ['link'],
+        'payment'    => ['receipt_id', 'razorpay_order_id'],
+    ];
 
     public static function constructStatic($db)
     {
         self::$db = $db;
-    }   
-	public static function get_client_ip() {
-		$ipaddress = '';
-		if (getenv('HTTP_CLIENT_IP'))
-			$ipaddress = getenv('HTTP_CLIENT_IP');
-		else if(getenv('HTTP_X_FORWARDED_FOR'))
-			$ipaddress = getenv('HTTP_X_FORWARDED_FOR');
-		else if(getenv('HTTP_X_FORWARDED'))
-			$ipaddress = getenv('HTTP_X_FORWARDED');
-		else if(getenv('HTTP_FORWARDED_FOR'))
-			$ipaddress = getenv('HTTP_FORWARDED_FOR');
-		else if(getenv('HTTP_FORWARDED'))
-		   $ipaddress = getenv('HTTP_FORWARDED');
-		else if(getenv('REMOTE_ADDR'))
-			$ipaddress = getenv('REMOTE_ADDR');
-		else
-			$ipaddress = 'UNKNOWN';
-		return $ipaddress;
-	}
-    public static function GetUniqueID($column_name,$table_name,$len)
-	{
-		$GetUnqID = self::get_rand_critical($len);
-		$CheckIfUniqueIDexist = self::CheckIfUniqueIDexist($GetUnqID,$column_name,$table_name);
-		if (!$CheckIfUniqueIDexist) {
-			return $GetUnqID;
-		} else {
-			return self::GetUniqueID($column_name,$table_name,$len);
-		}
-	}
-	
-    public static function GetUniqueIDSmall($column_name,$table_name,$len)
-	{
-		$GetUnqID = self::get_rand_critical_small($len);
-		$CheckIfUniqueIDexist = self::CheckIfUniqueIDexist($GetUnqID,$column_name,$table_name);
-		if (!$CheckIfUniqueIDexist) {
-			return $GetUnqID;
-		} else {
-			return self::GetUniqueIDSmall($column_name,$table_name,$len);
-		}
-	}
-
-	
-	
-
-	public static function CheckIfUniqueIDexist($GetUnqID,$column_name,$table_name)
-	{  try
-        {
-		$db = self::$db;   
-        $stmt = $db->prepare("SELECT * FROM $table_name  WHERE $column_name = :GetUnqID");
-     
-        $stmt->bindParam(':GetUnqID',$GetUnqID);
-		$stmt->execute();
-        $result = $stmt->fetch(PDO::FETCH_ASSOC);
-			if(!$result){
-				return false;
-			}
-			return true;
-		
-        }
-        catch(PDOException $e)
-        {
-//            echo $e->getMessage();
-			return false;
-        }
-       return $result;
     }
-    public static function filterInput($inp){
-		
-		if($inp==NULL){
-			return "";
-		}
-		if(trim($inp)==""){
-			return $inp;
-		}
-		return htmlspecialchars($inp, ENT_QUOTES, 'UTF-8');
-	}
-    public static function assign_rand_value($numone)
-	{
-		// accepts 1 - 36
-		switch ($numone) {
-			case "1":
-				$rand_value = "a";
-				break;
-			case "2":
-				$rand_value = "b";
-				break;
-			case "3":
-				$rand_value = "c";
-				break;
-			case "4":
-				$rand_value = "d";
-				break;
-			case "5":
-				$rand_value = "e";
-				break;
-			case "6":
-				$rand_value = "f";
-				break;
-			case "7":
-				$rand_value = "g";
-				break;
-			case "8":
-				$rand_value = "h";
-				break;
-			case "9":
-				$rand_value = "i";
-				break;
-			case "10":
-				$rand_value = "j";
-				break;
-			case "11":
-				$rand_value = "k";
-				break;
-			case "12":
-				$rand_value = "l";
-				break;
-			case "13":
-				$rand_value = "m";
-				break;
-			case "14":
-				$rand_value = "n";
-				break;
-			case "15":
-				$rand_value = "o";
-				break;
-			case "16":
-				$rand_value = "p";
-				break;
-			case "17":
-				$rand_value = "q";
-				break;
-			case "18":
-				$rand_value = "r";
-				break;
-			case "19":
-				$rand_value = "s";
-				break;
-			case "20":
-				$rand_value = "t";
-				break;
-			case "21":
-				$rand_value = "u";
-				break;
-			case "22":
-				$rand_value = "v";
-				break;
-			case "23":
-				$rand_value = "w";
-				break;
-			case "24":
-				$rand_value = "x";
-				break;
-			case "25":
-				$rand_value = "y";
-				break;
-			case "26":
-				$rand_value = "z";
-				break;
-			case "27":
-				$rand_value = "1";
-				break;
-			case "28":
-				$rand_value = "1";
-				break;
-			case "29":
-				$rand_value = "2";
-				break;
-			case "30":
-				$rand_value = "3";
-				break;
-			case "31":
-				$rand_value = "4";
-				break;
-			case "32":
-				$rand_value = "5";
-				break;
-			case "33":
-				$rand_value = "6";
-				break;
-			case "34":
-				$rand_value = "7";
-				break;
-			case "35":
-				$rand_value = "8";
-				break;
-			case "36":
-				$rand_value = "9";
-				break;
-		}
-		return $rand_value;
-	}
-    public static function get_rand_critical($length){
-        if($length>0)
-        {
-            $rand_id="";
-              mt_srand((double)microtime() * 1000000);
-             for($i=1; $i<=$length; $i++)
-             {
-                 $numone = mt_rand(1,36);
-                 $rand_id .= self::assign_rand_value($numone);
-             }
-        }
-          return strtoupper($rand_id);
+
+    public static function cleanString($string)
+    {
+        $string = str_replace(' ', '-', (string) $string);
+        return preg_replace('/[^A-Za-z0-9\-]/', '', $string);
     }
-	public static function randomNumber($length) {
-		$result = '';
-	
-		for($i = 0; $i < $length; $i++) {
-			$result .= mt_rand(1, 9);
-		}
-	
-		return $result;
-	}
-    public static function get_rand_critical_small($length){
-        if($length>0)
-        {
-            $rand_id="";
-            mt_srand((double)microtime() * 1000000);
-            for($i=1; $i<=$length; $i++)
-            {
-                $numone = mt_rand(1,36);
-                $rand_id .= self::assign_rand_value($numone);
+
+    public static function cleanStringOnlyCharacter($string)
+    {
+        return preg_replace('/[^A-Za-z]/', '', (string) $string);
+    }
+
+    public static function cleanStringOnlyNumber($string)
+    {
+        return preg_replace('/[^0-9]/', '', (string) $string);
+    }
+
+    /**
+     * Cryptographically secure random alphanumeric string via random_int().
+     */
+    public static function randomString($length = 16)
+    {
+        $length = max(1, (int) $length);
+        $characters = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        $maxIndex = strlen($characters) - 1;
+        $str = '';
+        for ($i = 0; $i < $length; $i++) {
+            $str .= $characters[random_int(0, $maxIndex)];
+        }
+        return $str;
+    }
+
+    public static function generateRandomString($length = 32)
+    {
+        return self::randomString($length);
+    }
+
+    public static function get_rand_critical_small($length = 30)
+    {
+        $length = max(8, (int) $length);
+        $characters = '0123456789abcdefghijklmnopqrstuvwxyz';
+        $maxIndex = strlen($characters) - 1;
+        $str = '';
+        for ($i = 0; $i < $length; $i++) {
+            $str .= $characters[random_int(0, $maxIndex)];
+        }
+        return $str;
+    }
+
+    public static function isValidEmail($email)
+    {
+        return is_string($email) && filter_var(trim($email), FILTER_VALIDATE_EMAIL) !== false;
+    }
+
+    public static function isNumber($val)
+    {
+        return is_scalar($val) && preg_match('/\A[0-9]+\z/', (string) $val) === 1;
+    }
+
+    public static function isPriceDecimal($val, $maxPrice = 999999999.99)
+    {
+        if (!is_scalar($val)) {
+            return false;
+        }
+        $str = trim((string) $val);
+        if (!preg_match('/\A[0-9]+(?:\.[0-9]{1,2})?\z/', $str)) {
+            return false;
+        }
+        $num = (float) $str;
+        return $num > 0 && $num <= (float) $maxPrice;
+    }
+
+    public static function isValidDate($date)
+    {
+        return self::check_if_valid_date($date);
+    }
+
+    /**
+     * Backward-compatible unique ID helper supporting ($column, $table, $size) order.
+     */
+    public static function GetUniqueID($column_name, $table_name, $size)
+    {
+        return self::getUniqueID($table_name, $column_name, $size);
+    }
+
+    public static function GetUniqueIDSmall($column_name, $table_name, $size)
+    {
+        self::assertAllowedTableColumn($table_name, $column_name);
+        $attempts = 0;
+        do {
+            $uid = self::get_rand_critical_small($size);
+            $attempts++;
+            if ($attempts > 25) {
+                throw new RuntimeException('Unable to generate unique token.');
+            }
+        } while (self::CheckIfUniqueIDexist($table_name, $column_name, $uid));
+        return $uid;
+    }
+
+    /**
+     * Cryptographically secure hex token (2 * $bytes characters).
+     */
+    public static function secureHexToken($bytes = 32)
+    {
+        return bin2hex(random_bytes(max(16, (int) $bytes)));
+    }
+
+    /**
+     * Cryptographically secure numeric OTP (default 6 digits: 100000-999999).
+     */
+    public static function generateSecureOtp($digits = 6)
+    {
+        $digits = max(6, min(8, (int) $digits));
+        $min = (int) pow(10, $digits - 1);
+        $max = (int) pow(10, $digits) - 1;
+        return (string) random_int($min, $max);
+    }
+
+    public static function getUniqueID($table_name, $column_name, $size)
+    {
+        self::assertAllowedTableColumn($table_name, $column_name);
+        $attempts = 0;
+        do {
+            $uid = self::randomString($size);
+            $attempts++;
+            if ($attempts > 25) {
+                throw new RuntimeException('Unable to generate unique identifier.');
+            }
+        } while (self::CheckIfUniqueIDexist($table_name, $column_name, $uid));
+        return $uid;
+    }
+
+    public static function assertAllowedTableColumn($table_name, $column_name)
+    {
+        $table = (string) $table_name;
+        $column = (string) $column_name;
+        if (!isset(self::$allowedTablesColumns[$table]) ||
+            !in_array($column, self::$allowedTablesColumns[$table], true)) {
+            throw new InvalidArgumentException('Disallowed table or column identifier.');
+        }
+    }
+
+    public static function CheckIfUniqueIDexist($table_name, $column_name, $uid)
+    {
+        self::assertAllowedTableColumn($table_name, $column_name);
+        $sql = sprintf('SELECT 1 FROM `%s` WHERE `%s` = :uid LIMIT 1', $table_name, $column_name);
+        $stmt = self::$db->prepare($sql);
+        $stmt->execute([':uid' => (string) $uid]);
+        return $stmt->fetch() !== false;
+    }
+
+    public static function check_if_valid_date($date)
+    {
+        if (!is_string($date) || !preg_match('/\A\d{2}-\d{2}-\d{4}\z/', $date)) {
+            return false;
+        }
+        $parts = explode('-', $date);
+        return checkdate((int) $parts[1], (int) $parts[0], (int) $parts[2]);
+    }
+
+    public static function date_db_format($date)
+    {
+        if (!self::check_if_valid_date($date)) {
+            return null;
+        }
+        $dt = DateTime::createFromFormat('d-m-Y', $date);
+        return $dt ? $dt->format('Y-m-d') : null;
+    }
+
+    public static function date_disp_format($date)
+    {
+        if (empty($date)) {
+            return '';
+        }
+        $ts = strtotime((string) $date);
+        return $ts === false ? '' : date('d-m-Y', $ts);
+    }
+
+    public static function date_time_disp_format($date)
+    {
+        if (empty($date)) {
+            return '';
+        }
+        $ts = strtotime((string) $date);
+        return $ts === false ? '' : date('d-m-Y H:i:s', $ts);
+    }
+
+    /**
+     * Resolve client IP safely. Only trusts X-Forwarded-For if REMOTE_ADDR
+     * is explicitly configured in TRUSTED_PROXIES.
+     */
+    public static function get_client_ip()
+    {
+        $remote = isset($_SERVER['REMOTE_ADDR']) ? trim((string) $_SERVER['REMOTE_ADDR']) : '0.0.0.0';
+        $trusted = Config::trustedProxies();
+        if (!empty($trusted) && in_array($remote, $trusted, true) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            $hops = array_map('trim', explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR']));
+            foreach ($hops as $candidate) {
+                if (filter_var($candidate, FILTER_VALIDATE_IP)) {
+                    return $candidate;
+                }
             }
         }
-        return $rand_id;
+        return filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '0.0.0.0';
     }
-	public static function date_time_disp_format($date)
-	{
-		if($date==""){
-			return $date;
-		}elseif($date=="0000-00-00 00:00:00"){
-			return "";
-		}
-		return date("d-m-Y H:i", strtotime($date));
-	}
-	public static function generateRandomString($length = 10) {
-		$characters = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-		$charactersLength = strlen($characters);
-		$randomString = '';
-		for ($i = 0; $i < $length; $i++) {
-			$randomString .= $characters[rand(0, $charactersLength - 1)];
-		}
-		return $randomString;
-	}
-	public static function date_disp_format($date)
-	{
-		if($date==""){
-			return $date;
-		}elseif($date=="0000-00-00 00:00:00"){
-			return "";
-		}
-		return date("d-m-Y", strtotime($date));
-	}
-	
-	public static function time_disp_format($date)
-	{
-		if($date==""){
-			return $date;
-		}elseif($date=="0000-00-00 00:00:00"){
-			return "";
-		}
-		return date("H:i:s", strtotime($date));
-	}
-	public static function date_disp_time_format($date)
-	{
-		if($date==""){
-			return $date;
-		}elseif($date=="0000-00-00"){
-			return "";
-		}
-		return date("d-m-Y", $date);
-	}
-	public static function date_db_format($date)
-	{
-		if($date==""){
-			return $date;
-		}elseif($date=="0000-00-00"){
-			return "";
-		}
-		return date("Y-m-d", strtotime($date));
-	}
 
-	public static function isValidEmail($email) {
-		return filter_var($email, FILTER_VALIDATE_EMAIL) 
-			&& preg_match('/@.+\./', $email);
-	}
-	public static function isPriceDecimal($value) {
-		return is_numeric($value) && floatval($value) <= 70000;
-	}
-
-	public static function isNumber($value) {
-		return is_numeric($value) || is_numeric(intval($value));
-	}
-
-	public static function isValidDate($date) {
-		$dateTime = DateTime::createFromFormat('d-m-Y', $date);
-	    return $dateTime && $dateTime->format('d-m-Y') === $date;
-	}
-
+    public static function filterInput($data)
+    {
+        return htmlspecialchars(trim((string) $data), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
 }
