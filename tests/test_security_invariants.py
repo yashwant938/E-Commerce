@@ -44,6 +44,17 @@ class SecurityInvariantsAndConcurrencyTests(unittest.TestCase):
                 content.count('}'),
                 f'Unbalanced braces in {path.relative_to(REPO)}',
             )
+            # Guard against PHP case-insensitive method redeclaration inside single-class files
+            if len(re.findall(r'^\s*class\s+[A-Za-z_]', content, re.M)) == 1:
+                seen_methods = {}
+                for fn in re.findall(r'\bfunction\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(', content):
+                    low = fn.lower()
+                    self.assertNotIn(
+                        low,
+                        seen_methods,
+                        f'Duplicate case-insensitive method {fn} in {path.relative_to(REPO)}',
+                    )
+                    seen_methods[low] = fn
             for name, pattern in forbidden:
                 self.assertIsNone(
                     re.search(pattern, content),

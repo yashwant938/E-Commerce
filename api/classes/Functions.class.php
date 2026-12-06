@@ -106,11 +106,20 @@ class Functions
     }
 
     /**
-     * Backward-compatible unique ID helper supporting ($column, $table, $size) order.
+     * Generate a unique CSPRNG alphanumeric ID for an allowlisted ($column, $table).
      */
     public static function GetUniqueID($column_name, $table_name, $size)
     {
-        return self::getUniqueID($table_name, $column_name, $size);
+        self::assertAllowedTableColumn($table_name, $column_name);
+        $attempts = 0;
+        do {
+            $uid = self::randomString($size);
+            $attempts++;
+            if ($attempts > 25) {
+                throw new RuntimeException('Unable to generate unique identifier.');
+            }
+        } while (self::CheckIfUniqueIDexist($table_name, $column_name, $uid));
+        return $uid;
     }
 
     public static function GetUniqueIDSmall($column_name, $table_name, $size)
@@ -144,20 +153,6 @@ class Functions
         $min = (int) pow(10, $digits - 1);
         $max = (int) pow(10, $digits) - 1;
         return (string) random_int($min, $max);
-    }
-
-    public static function getUniqueID($table_name, $column_name, $size)
-    {
-        self::assertAllowedTableColumn($table_name, $column_name);
-        $attempts = 0;
-        do {
-            $uid = self::randomString($size);
-            $attempts++;
-            if ($attempts > 25) {
-                throw new RuntimeException('Unable to generate unique identifier.');
-            }
-        } while (self::CheckIfUniqueIDexist($table_name, $column_name, $uid));
-        return $uid;
     }
 
     public static function assertAllowedTableColumn($table_name, $column_name)
