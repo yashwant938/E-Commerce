@@ -1,0 +1,12 @@
+.git
+.github
+.env
+docs
+benchmarks
+tests
+demo
+scripts
+storage
+User Manual.pdf
+*.zip
+*.md

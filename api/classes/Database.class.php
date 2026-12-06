@@ -1,37 +1,57 @@
 <?php
-date_default_timezone_set('Asia/Kolkata');
+require_once __DIR__ . '/Config.class.php';
+require_once __DIR__ . '/StructuredLogger.php';
+
+/**
+ * Hardened PDO Database Singleton.
+ *
+ * - Reads connection parameters strictly from environment configuration.
+ * - Uses native prepared statements (`ATTR_EMULATE_PREPARES => false`).
+ * - Throws exceptions (`ATTR_ERRMODE => ERRMODE_EXCEPTION`) instead of silent failures.
+ * - Never prints raw database error strings or credentials to HTTP responses.
+ */
 class Database
 {
-    
-    public function __construct()
-    {
-        return self::getInstance();
-    }
-    
+    private static $instance = null;
+
     public static function getInstance()
     {
-         
-         $dsn = 'mysql:host='.Config::DB_HOST.';dbname='.Config::DB_NAME;
-         $user = Config::DB_USERNAME;
-         $password = Config::DB_PASSWORD;   
-         $options = [];
-    
+        if (self::$instance instanceof PDO) {
+            return self::$instance;
+        }
+
+        $host = Config::dbHost();
+        $port = Config::dbPort();
+        $dbname = Config::dbName();
+        $user = Config::dbUser();
+        $pass = Config::dbPass();
+
+        $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $host, $port, $dbname);
+
         try {
-            
-        $conn = new PDO($dsn, $user, $password,$options);
-        $conn->exec("SET time_zone = '+5:30';");
-            
+            $pdo = new PDO($dsn, $user, $pass, [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES => false,
+                PDO::ATTR_TIMEOUT => 5,
+            ]);
+            self::$instance = $pdo;
+            return self::$instance;
+        } catch (PDOException $e) {
+            StructuredLogger::error('database_connection_failed', [
+                'host' => $host,
+                'database' => $dbname,
+                'code' => $e->getCode(),
+            ]);
+            throw new RuntimeException('Database service unavailable.', 503);
         }
-        catch (PDOException $e) {
-            print "Error!: " . $e->getMessage() . "";
-            die();
-        }
-        return $conn;
     }
-    
+
+    /**
+     * Reset cached PDO instance (useful for worker loops and tests).
+     */
+    public static function resetInstance()
+    {
+        self::$instance = null;
+    }
 }
-
-
-
-
-

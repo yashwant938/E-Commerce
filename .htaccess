@@ -1,18 +1,22 @@
 DirectoryIndex index.php
 
-# enable apache rewrite engine
+# Enable Apache rewrite engine
 RewriteEngine on
 
-# set your rewrite base
-# Edit this in your init method too if you script lives in a subfolder
-RewriteBase /fcs
+# Deny direct access to sensitive config, migrations, tests, and hidden files
+RewriteRule ^(\.env|\.git|migrations/|tests/|benchmarks/|docs/|storage/|docker/) - [F,L]
 
-# Deliver the folder or file directly if it exists on the server
+# Deliver existing static files and directories directly
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
- 
-# Push every request to index.php
-RewriteRule ^(.*)$ index.php [QSA]
+
+# Route all other requests to the Slim front controller
+RewriteRule ^(.*)$ index.php [QSA,L]
 
 Options -Indexes
-ErrorDocument 403 /fcs/pages/forbidden.html
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

@@ -1,0 +1,102 @@
+{
+  "environment": {
+    "timestamp_utc": "2026-12-06T14:43:00Z",
+    "os": "Windows 11 (AMD64)",
+    "cpu_count": 12,
+    "python_version": "3.12.10",
+    "sqlite_version": "3.49.1",
+    "node_version": "v24.14.1"
+  },
+  "database_legacy": {
+    "mode": "legacy_unindexed",
+    "dataset": {
+      "users": 2500,
+      "properties": 25000,
+      "auth_tokens": 7500
+    },
+    "filtered_search": {
+      "count": 60,
+      "min_ms": 5.5746,
+      "mean_ms": 6.7161,
+      "p50_ms": 6.4607,
+      "p95_ms": 8.5447,
+      "p99_ms": 9.4061,
+      "max_ms": 9.6143,
+      "throughput_ops_s": 148.9,
+      "rows_returned": 94,
+      "query_plan": [
+        "SCAN p",
+        "SEARCH l USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN"
+      ]
+    },
+    "uid_lookup": {
+      "count": 60,
+      "min_ms": 1.9023,
+      "mean_ms": 3.3168,
+      "p50_ms": 3.1696,
+      "p95_ms": 4.1748,
+      "p99_ms": 5.1263,
+      "max_ms": 5.2536,
+      "throughput_ops_s": 301.49,
+      "query_plan": [
+        "SCAN property"
+      ]
+    },
+    "admin_user_listing": {
+      "count": 5,
+      "min_ms": 10589.4156,
+      "mean_ms": 10827.663,
+      "p50_ms": 10880.5016,
+      "p95_ms": 10943.6151,
+      "p99_ms": 10948.8261,
+      "max_ms": 10950.1288,
+      "throughput_ops_s": 0.09,
+      "rows_returned": 2500,
+      "query_plan": [
+        "SCAN u",
+        "CORRELATED SCALAR SUBQUERY 1",
+        "SCAN property",
+        "CORRELATED SCALAR SUBQUERY 2",
+        "SCAN auth_token",
+        "CORRELATED SCALAR SUBQUERY 3",
+        "SCAN auth_token",
+        "CORRELATED SCALAR SUBQUERY 4",
+        "SCAN auth_token"
+      ]
+    },
+    "query_cache_hit": null
+  },
+  "node_engines": [
+    {
+      "name": "NL-to-SQL AST Compiler",
+      "iterations": 2000,
+      "mean_ms": 0.0063,
+      "p50_ms": 0.0043,
+      "p95_ms": 0.0121,
+      "p99_ms": 0.0268,
+      "ops_per_sec": 158586.7
+    },
+    {
+      "name": "Hedonic Valuation Engine",
+      "iterations": 5000,
+      "mean_ms": 0.0012,
+      "p50_ms": 0.0009,
+      "p95_ms": 0.0018,
+      "p99_ms": 0.0022,
+      "ops_per_sec": 829903.1
+    },
+    {
+      "name": "HMAC-SHA256 + Merkle Envelope",
+      "iterations": 1000,
+      "mean_ms": 0.0266,
+      "p50_ms": 0.0209,
+      "p95_ms": 0.0435,
+      "p99_ms": 0.1478,
+      "ops_per_sec": 37614.5
+    }
+  ],
+  "memory_mb": {
+    "current": 0.74,
+    "peak": 15.99
+  }
+}

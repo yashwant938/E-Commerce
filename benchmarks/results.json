@@ -1,0 +1,319 @@
+{
+  "environment": {
+    "timestamp_utc": "2026-12-06T14:59:30Z",
+    "os": "Windows 11 (AMD64)",
+    "cpu_count": 12,
+    "python_version": "3.12.10",
+    "sqlite_version": "3.49.1",
+    "node_version": "v24.14.1"
+  },
+  "database_legacy": {
+    "mode": "legacy_unindexed",
+    "dataset": {
+      "users": 2500,
+      "properties": 25000,
+      "auth_tokens": 7500
+    },
+    "filtered_search": {
+      "count": 60,
+      "min_ms": 5.7112,
+      "mean_ms": 8.4639,
+      "p50_ms": 8.407,
+      "p95_ms": 11.0221,
+      "p99_ms": 11.2767,
+      "max_ms": 11.2854,
+      "throughput_ops_s": 118.15,
+      "rows_returned": 94,
+      "query_plan": [
+        "SCAN p",
+        "SEARCH l USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN"
+      ]
+    },
+    "uid_lookup": {
+      "count": 60,
+      "min_ms": 2.8979,
+      "mean_ms": 4.398,
+      "p50_ms": 4.3202,
+      "p95_ms": 5.637,
+      "p99_ms": 5.7536,
+      "max_ms": 5.7971,
+      "throughput_ops_s": 227.37,
+      "query_plan": [
+        "SCAN property"
+      ]
+    },
+    "admin_user_listing": {
+      "count": 5,
+      "min_ms": 14028.9954,
+      "mean_ms": 15409.1201,
+      "p50_ms": 15041.7826,
+      "p95_ms": 17746.8146,
+      "p99_ms": 18283.5556,
+      "max_ms": 18417.7409,
+      "throughput_ops_s": 0.06,
+      "rows_returned": 2500,
+      "query_plan": [
+        "SCAN u",
+        "CORRELATED SCALAR SUBQUERY 1",
+        "SCAN property",
+        "CORRELATED SCALAR SUBQUERY 2",
+        "SCAN auth_token",
+        "CORRELATED SCALAR SUBQUERY 3",
+        "SCAN auth_token",
+        "CORRELATED SCALAR SUBQUERY 4",
+        "SCAN auth_token"
+      ]
+    },
+    "query_cache_hit": null
+  },
+  "database_optimized": {
+    "mode": "optimized_indexed",
+    "dataset": {
+      "users": 2500,
+      "properties": 25000,
+      "auth_tokens": 7500
+    },
+    "filtered_search": {
+      "count": 60,
+      "min_ms": 2.3845,
+      "mean_ms": 3.1504,
+      "p50_ms": 3.0517,
+      "p95_ms": 4.2022,
+      "p99_ms": 4.5509,
+      "max_ms": 4.571,
+      "throughput_ops_s": 317.42,
+      "rows_returned": 20,
+      "query_plan": [
+        "SEARCH p USING INDEX idx_property_search (isActive=? AND isSold=? AND property_type=? AND location=? AND price>? AND price<?)",
+        "CORRELATED SCALAR SUBQUERY 1",
+        "SEARCH pa USING COVERING INDEX sqlite_autoindex_property_amenities_1 (property_id=? AND amenity_id=?)",
+        "SEARCH l USING INTEGER PRIMARY KEY (rowid=?)",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ]
+    },
+    "uid_lookup": {
+      "count": 60,
+      "min_ms": 0.0394,
+      "mean_ms": 0.0567,
+      "p50_ms": 0.045,
+      "p95_ms": 0.1032,
+      "p99_ms": 0.1818,
+      "max_ms": 0.2352,
+      "throughput_ops_s": 17634.09,
+      "query_plan": [
+        "SEARCH property USING INDEX idx_property_uid (property_uid=?)"
+      ]
+    },
+    "admin_user_listing": {
+      "count": 40,
+      "min_ms": 2.851,
+      "mean_ms": 3.5626,
+      "p50_ms": 3.2658,
+      "p95_ms": 4.7021,
+      "p99_ms": 5.1946,
+      "max_ms": 5.3135,
+      "throughput_ops_s": 280.69,
+      "rows_returned": 50,
+      "query_plan": [
+        "MATERIALIZE contract_counts",
+        "SCAN property USING COVERING INDEX idx_property_buyer",
+        "MATERIALIZE latest_auth",
+        "SCAN auth_token USING COVERING INDEX idx_auth_user_active_id",
+        "SCAN u",
+        "BLOOM FILTER ON cc (buyer_id=?)",
+        "SEARCH cc USING AUTOMATIC COVERING INDEX (buyer_id=?) LEFT-JOIN",
+        "BLOOM FILTER ON la (user_id=?)",
+        "SEARCH la USING AUTOMATIC COVERING INDEX (user_id=?) LEFT-JOIN",
+        "SEARCH at USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN"
+      ]
+    },
+    "query_cache_hit": {
+      "count": 500,
+      "min_ms": 0.0011,
+      "mean_ms": 0.0013,
+      "p50_ms": 0.0013,
+      "p95_ms": 0.0014,
+      "p99_ms": 0.0021,
+      "max_ms": 0.0075,
+      "throughput_ops_s": 777604.99
+    }
+  },
+  "concurrency_oversell": [
+    {
+      "concurrent_buyers": 50,
+      "legacy": {
+        "accepted_purchases": 46,
+        "oversells": 45,
+        "integrity_violated": true,
+        "latency": {
+          "count": 50,
+          "min_ms": 9.9348,
+          "mean_ms": 476.7061,
+          "p50_ms": 328.3999,
+          "p95_ms": 1273.959,
+          "p99_ms": 1477.3695,
+          "max_ms": 1529.6532,
+          "throughput_ops_s": 2.1
+        }
+      },
+      "optimized": {
+        "accepted_purchases": 1,
+        "rejected_409_conflicts": 49,
+        "oversells": 0,
+        "integrity_violated": false,
+        "final_version": 3,
+        "latency": {
+          "count": 50,
+          "min_ms": 5.3694,
+          "mean_ms": 1118.7692,
+          "p50_ms": 715.9289,
+          "p95_ms": 2978.0071,
+          "p99_ms": 3189.6902,
+          "max_ms": 3242.6925,
+          "throughput_ops_s": 0.89
+        }
+      }
+    },
+    {
+      "concurrent_buyers": 100,
+      "legacy": {
+        "accepted_purchases": 77,
+        "oversells": 76,
+        "integrity_violated": true,
+        "latency": {
+          "count": 100,
+          "min_ms": 21.3211,
+          "mean_ms": 560.1731,
+          "p50_ms": 381.0495,
+          "p95_ms": 1629.6478,
+          "p99_ms": 1845.9134,
+          "max_ms": 1953.1427,
+          "throughput_ops_s": 1.79
+        }
+      },
+      "optimized": {
+        "accepted_purchases": 1,
+        "rejected_409_conflicts": 99,
+        "oversells": 0,
+        "integrity_violated": false,
+        "final_version": 3,
+        "latency": {
+          "count": 100,
+          "min_ms": 8.205,
+          "mean_ms": 2101.643,
+          "p50_ms": 1668.6785,
+          "p95_ms": 5397.6821,
+          "p99_ms": 5826.3634,
+          "max_ms": 5935.1784,
+          "throughput_ops_s": 0.48
+        }
+      }
+    },
+    {
+      "concurrent_buyers": 250,
+      "legacy": {
+        "accepted_purchases": 82,
+        "oversells": 81,
+        "integrity_violated": true,
+        "latency": {
+          "count": 250,
+          "min_ms": 27.1678,
+          "mean_ms": 314.5046,
+          "p50_ms": 67.6468,
+          "p95_ms": 1661.3635,
+          "p99_ms": 2143.03,
+          "max_ms": 2323.4596,
+          "throughput_ops_s": 3.18
+        }
+      },
+      "optimized": {
+        "accepted_purchases": 1,
+        "rejected_409_conflicts": 249,
+        "oversells": 0,
+        "integrity_violated": false,
+        "final_version": 3,
+        "latency": {
+          "count": 250,
+          "min_ms": 25.4778,
+          "mean_ms": 1493.9522,
+          "p50_ms": 1223.4729,
+          "p95_ms": 3768.0322,
+          "p99_ms": 4334.9526,
+          "max_ms": 4598.1011,
+          "throughput_ops_s": 0.67
+        }
+      }
+    }
+  ],
+  "node_engines": [
+    {
+      "name": "NL-to-SQL AST Compiler",
+      "iterations": 2000,
+      "mean_ms": 0.01,
+      "p50_ms": 0.0079,
+      "p95_ms": 0.0155,
+      "p99_ms": 0.0481,
+      "ops_per_sec": 100276.3
+    },
+    {
+      "name": "Hedonic Valuation Engine",
+      "iterations": 5000,
+      "mean_ms": 0.0026,
+      "p50_ms": 0.0019,
+      "p95_ms": 0.0027,
+      "p99_ms": 0.0071,
+      "ops_per_sec": 384440.9
+    },
+    {
+      "name": "HMAC-SHA256 + Merkle Envelope",
+      "iterations": 1000,
+      "mean_ms": 0.0516,
+      "p50_ms": 0.0389,
+      "p95_ms": 0.1183,
+      "p99_ms": 0.3119,
+      "ops_per_sec": 19361.8
+    }
+  ],
+  "http_loopback_load": [
+    {
+      "total_requests": 100,
+      "concurrent_workers": 40,
+      "wall_time_s": 1.354,
+      "rps": 73.87,
+      "error_count": 0,
+      "error_rate_pct": 0.0,
+      "latency": {
+        "count": 100,
+        "min_ms": 11.7528,
+        "mean_ms": 224.5271,
+        "p50_ms": 30.7917,
+        "p95_ms": 525.9822,
+        "p99_ms": 1021.3122,
+        "max_ms": 1033.1756,
+        "throughput_ops_s": 4.45
+      }
+    },
+    {
+      "total_requests": 1000,
+      "concurrent_workers": 40,
+      "wall_time_s": 3.662,
+      "rps": 273.07,
+      "error_count": 6,
+      "error_rate_pct": 0.6,
+      "latency": {
+        "count": 994,
+        "min_ms": 6.8752,
+        "mean_ms": 111.587,
+        "p50_ms": 17.5064,
+        "p95_ms": 539.7161,
+        "p99_ms": 1534.9615,
+        "max_ms": 2048.5586,
+        "throughput_ops_s": 8.96
+      }
+    }
+  ],
+  "memory_mb": {
+    "current": 2.68,
+    "peak": 21.35
+  }
+}

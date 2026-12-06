@@ -1,57 +1,81 @@
 <?php
-
 use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\SMTP;
 use PHPMailer\PHPMailer\Exception;
 
+require_once __DIR__ . '/Config.class.php';
+require_once __DIR__ . '/SecurityBootstrap.php';
+require_once __DIR__ . '/StructuredLogger.php';
+
+/**
+ * Environment-configured transactional email sender.
+ *
+ * Security improvements:
+ * - Eliminates hardcoded Gmail username and application password.
+ * - HTML-escapes recipient display name and dynamic parameters.
+ * - Logs delivery errors cleanly via StructuredLogger without exposing SMTP secrets.
+ */
 class Email
 {
-    public static $db;
-
-    public static function constructStatic($db){
-        self::$db = $db;
-    }   
-	public static function sendEmail($user_id,$code){
-        
-
+    /**
+     * Backward-compatible wrapper used by User::addEmailOTP().
+     */
+    public static function sendEmail($user_id, $otp)
+    {
         $user = User::fetchUser($user_id);
-        $subject = "OTP Verification";
-        $msg="Hello ".$user["full_name"]."<br>You OTP is ".$code;
+        if (!is_array($user)) {
+            return false;
+        }
+        return self::sendOTP($user, $otp);
+    }
+
+    public static function sendOTP($user, $otp)
+    {
+        $recipientEmail = isset($user['email']) ? trim((string) $user['email']) : '';
+        if (!filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+        $safeName = SecurityBootstrap::escape($user['full_name'] ?? 'User');
+        $safeOtp = SecurityBootstrap::escape((string) $otp);
 
         $mail = new PHPMailer(true);
         try {
-            // Server settings
-            //  $mail->SMTPDebug = SMTP::DEBUG_SERVER;
             $mail->isSMTP();
-            $mail->SMTPSecure = 'ssl'; // secure transfer enabled REQUIRED for Gmail
-            $mail->Host = "smtp.gmail.com";
-            $mail->SMTPAuth = true;
-            $mail->Port = 465;
-            $mail->Username = 'fcs.cyb3rc1ph3r@gmail.com'; // YOUR email username
-            $mail->Password = 'frhw ifpg aqyr qnxw'; // YOUR email password
-        
-            // Sender and recipient settings
-            $mail->setFrom('fcs.cyb3rc1ph3r@gmail.com', 'Cyb3rc1ph3r');
-            
-            $mail->addAddress($user["email"], $user["full_name"]);
-        
-            // Setting the email content
-            $mail->IsHTML(true);
-            $mail->Subject = $subject;
-        
-        
-            $mail->Body = $msg;
-            $ismailsent = $mail->send();
-        
-            if(!$ismailsent) {
-                return false;
-            } else {
-                return true;
+            $mail->Host = Config::smtpHost();
+            $mail->Port = Config::smtpPort();
+            $smtpUser = Config::smtpUser();
+            $smtpPass = Config::smtpPass();
+            $mail->SMTPAuth = ($smtpUser !== '' && $smtpPass !== '');
+            if ($mail->SMTPAuth) {
+                $mail->Username = $smtpUser;
+                $mail->Password = $smtpPass;
             }
+            $secure = strtolower((string) Config::smtpSecure());
+            if ($secure === 'tls') {
+                $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+            } elseif ($secure === 'ssl') {
+                $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
+            } else {
+                $mail->SMTPSecure = '';
+                $mail->SMTPAutoTLS = false;
+            }
+
+            $mail->setFrom(Config::smtpFromEmail(), Config::smtpFromName());
+            $mail->addAddress($recipientEmail, $user['full_name'] ?? '');
+            $mail->isHTML(true);
+            $mail->Subject = 'Verification OTP - ' . Config::smtpFromName();
+            $mail->Body = '<p>Hi ' . $safeName . ',</p>'
+                . '<p>Your one-time verification code is: <strong>' . $safeOtp . '</strong></p>'
+                . '<p>This code expires in 15 minutes and can only be used once. Do not share it with anyone.</p>';
+            $mail->AltBody = "Hi " . ($user['full_name'] ?? 'User')
+                . ", your one-time verification code is: {$otp}. It expires in 15 minutes.";
+            $mail->send();
+            return true;
         } catch (Exception $e) {
+            StructuredLogger::error('email_delivery_failed', [
+                'host' => Config::smtpHost(),
+                'reason' => $mail->ErrorInfo,
+            ]);
             return false;
         }
     }
 }
-
-?>

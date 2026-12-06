@@ -1,200 +1,97 @@
 <?php
-session_start();
-require_once "../api/autoload/init.php";
-$msg="";
+require_once __DIR__ . '/../api/autoload/init.php';
+require_once __DIR__ . '/../api/classes/SecurityBootstrap.php';
+require_once __DIR__ . '/../api/classes/RateLimiter.php';
+require_once __DIR__ . '/../api/classes/StructuredLogger.php';
+require_once __DIR__ . '/../files/include/php-csrf.php';
 
-if(isset($_POST["username"])){
+SecurityBootstrap::startSecureSession();
+SecurityBootstrap::sendSecurityHeaders();
 
-        $username=$_POST["username"];
-        $password=$_POST["password"];
-        $db = Database::getInstance();
-        AdminUser::constructStatic($db);
-        Functions::constructStatic($db);
-        $user=AdminUser::fetchUserByUsername($username); 
-        if($user){    
-          $encypted_password = $user["password"];
-          if(password_verify($password, $encypted_password)) {
-          
-            $user_ip = Functions::get_client_ip();
-            AdminUser::addUserAuth($user["admin_id"],$user_ip);
-            $_SESSION["login"]=true;
-            $_SESSION["user_uid"]=$user["admin_id"];
-            $_SESSION["full_name"]=$user["full_name"];
-            $_SESSION["username"]=$user["username"];
-            $_SESSION["is_super_user"]=1;
-            
+$csrf = new CSRF('admin-csrf-hashes', 'csrf_token', 300, 64);
+$rateLimiter = new RateLimiter();
+$msg = '';
 
-            header('Location: index.php');
-            exit();
-          }else{
-            $msg="Incorrect username or password";
-          }
-  
-        }else{
-          $msg="Incorrect username or password";
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['username'])) {
+    $clientIp = Functions::get_client_ip();
+    $limit = $rateLimiter->consume('admin_login', $clientIp, 5, 300);
+
+    if (!$limit['allowed']) {
+        $msg = 'Too many login attempts. Please retry in ' . (int) $limit['retry_after'] . ' seconds.';
+        StructuredLogger::security('admin_login_rate_limited', ['ip' => $clientIp]);
+    } elseif (!$csrf->validate('admin-login-form')) {
+        $msg = 'Invalid or expired security token. Please refresh and try again.';
+        StructuredLogger::security('admin_login_csrf_failed', ['ip' => $clientIp]);
+    } else {
+        $username = trim((string) ($_POST['username'] ?? ''));
+        $password = (string) ($_POST['password'] ?? '');
+
+        if ($username === '' || $password === '') {
+            $msg = 'Username and password are required.';
+        } else {
+            try {
+                $db = Database::getInstance();
+                AdminUser::constructStatic($db);
+                Functions::constructStatic($db);
+                $user = AdminUser::fetchUserByUsername($username);
+                if (is_array($user) && password_verify($password, (string) $user['password'])) {
+                    $rateLimiter->reset('admin_login', $clientIp);
+                    SecurityBootstrap::regenerateSession();
+                    AdminUser::addUserAuth($user['admin_id'], $clientIp);
+                    $_SESSION['login'] = true;
+                    $_SESSION['user_uid'] = (int) $user['admin_id'];
+                    $_SESSION['full_name'] = (string) $user['full_name'];
+                    $_SESSION['username'] = (string) $user['username'];
+                    $_SESSION['is_super_user'] = 1;
+                    StructuredLogger::security('admin_login_success', ['admin_id' => (int) $user['admin_id']]);
+                    header('Location: index.php');
+                    exit();
+                }
+                StructuredLogger::security('admin_login_failed', ['username' => $username, 'ip' => $clientIp]);
+                $msg = 'Incorrect username or password.';
+            } catch (Throwable $e) {
+                StructuredLogger::error('admin_login_error', ['exception' => get_class($e)]);
+                $msg = 'Authentication service temporarily unavailable.';
+            }
         }
-
-
+    }
 }
-
-
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Login</title>
+	<title>Admin Login · Cyb3rC1ph3r</title>
 	<style>
-		* {
-		    -webkit-box-sizing: border-box;
-		    box-sizing: border-box;
-		}
-		html, body{
-		    margin: 0px;
-		    padding: 0px;
-		    height: 100%;
-		}
-		.body{
-		    height: 100%;
-		    width: 100%;
-		    margin-top: 0px;
-		    font-family: 'Lato', sans-serif;
-		}
-		.body .layer{
-		    width: 100%;
-		    height: 100%;
-		    display: -webkit-box;
-		    display: -webkit-flex;
-		    display: -ms-flexbox;
-		    display: flex;
-		    -webkit-box-align: center;
-		    -webkit-align-items: center;
-		    -ms-flex-align: center;
-		    align-items: center;
-		    -webkit-box-pack: center;
-		    -webkit-justify-content: center;
-		    -ms-flex-pack: center;
-		    justify-content: center;
-		}
-		.error{
-			margin-top: 15px;
-			margin-bottom: -15px;
-			letter-spacing: 2px;
-
-		}
-		.form{
-		    position: relative;
-		    margin: 20px 0px;
-		    width: 90%;
-		    max-width: 480px;
-		    text-align: center;
-		    background: #fff;
-		    padding: 43px 40px;
-		    border-radius: 2px;
-		}
-		.form .heading{
-		    color: #000;
-		    font-size: 25px;
-		    margin: 0px 0 0px;
-		    height: 30px;
-		    line-height: 30px;
-		    text-align: center;
-		}
-		.form .signup-form{
-		    display: none;
-		}
-		.form .input{
-		    width: 100%;
-		    padding: 15px;
-		    background: #f8f8f8;
-		    border: 1px solid rgba(0, 0, 0, 0.075);
-		    margin-bottom: 25px;
-		    color: black !important;
-		    font-size: 13px;
-		    -webkit-transition: all 0.4s;
-		    -moz-transition: all 0.4s;
-		    -o-transition: all 0.4s;
-		    transition: all 0.4s;
-		    font-size: 17px;
-		    letter-spacing: 2px;
-		}
-		.form .input:focus{
-		    color:white;
-		    outline:none;
-		    border:1px solid #8BC3A3
-		}
-		.form .submit{
-		    width: 100%;
-		    padding: 0 20px;
-		    line-height: 50px;
-		    background: #1ebbf0;
-		    color: #fff;
-		    text-transform: uppercase;
-		    letter-spacing: 2px;
-		    font-weight: 700;
-		    text-align: center;
-		    border: none;
-		    cursor: pointer;
-		    font-size: 17px;
-		}
-		.form .submit:hover{
-		    background-color: #1a9dc9;
-		}
-		.form .input-box{
-		    margin-top: 40px;
-		}
-		.form .togglebtn {
-		    color: blue;
-		    background-color: transparent;
-		    border: none;
-		    outline: none;
-		    cursor: pointer;
-		    font-weight: 600;
-		}
-		::-webkit-input-placeholder{
-		    color:black;
-		    font-size:17px
-		}
-		:-moz-placeholder{
-		    color:black;
-		    font-size:17px
-		}
-		::-moz-placeholder{
-		    color:black;
-		    font-size:17px
-		}
-		:-ms-input-placeholder{
-		    color:black;
-		    font-size:17px
-		}
-		@media only screen and (max-width: 500px){
-			.form{
-				width: 100%;
-				padding: 20px;
-			}
-		}
+		* { box-sizing: border-box; }
+		html, body { margin: 0; padding: 0; height: 100%; background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
+		.layer { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; }
+		.form { width: 100%; max-width: 420px; background: #1e293b; color: #f8fafc; padding: 36px 32px; border-radius: 14px; border: 1px solid #334155; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+		.heading { font-size: 22px; margin-bottom: 8px; text-align: center; }
+		.sub { font-size: 13px; color: #94a3b8; text-align: center; margin-bottom: 24px; }
+		.error { color: #fca5a5; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 18px; }
+		.input { width: 100%; padding: 12px 14px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; margin-bottom: 16px; color: #f8fafc; font-size: 15px; }
+		.input:focus { outline: none; border-color: #38bdf8; }
+		.submit { width: 100%; padding: 12px; background: #0ea5e9; color: #0f172a; font-weight: 700; border: none; border-radius: 8px; cursor: pointer; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; }
+		.submit:hover { background: #38bdf8; }
 	</style>
 </head>
 <body>
-	<div class="body">
-        <div class="layer">
-            <div class="form">
-                <div class="login-form">
-                    <div class="heading">Login to your <b>Account</b></div>
-                    <div class="error"><?php echo $msg;?></div>
-                    <div class="input-box">
-                        <form action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"], ENT_QUOTES, "utf-8");?>" method="post">
-                            <input type="text" class="input" placeholder="Your Username..." required name="username">
-                            <input type="password" class="input" placeholder="Your password..." required name="password">
-                            <input type="submit" class="submit" value="login">
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-
+	<div class="layer">
+		<div class="form">
+			<div class="heading">Admin <strong>Console</strong></div>
+			<div class="sub">CSRF-protected · Rate-limited · Session-hardened</div>
+			<?php if ($msg !== '') { ?>
+				<div class="error" role="alert"><?php echo SecurityBootstrap::escape($msg); ?></div>
+			<?php } ?>
+			<form action="<?php echo SecurityBootstrap::escape($_SERVER['PHP_SELF'] ?? 'login.php'); ?>" method="post" autocomplete="off">
+				<input type="text" class="input" placeholder="Admin Username" required name="username" autocomplete="username">
+				<input type="password" class="input" placeholder="Password" required name="password" autocomplete="current-password">
+				<?php echo $csrf->input('admin-login-form', 300, 2); ?>
+				<button type="submit" class="submit">Sign In</button>
+			</form>
+		</div>
+	</div>
 </body>
 </html>
