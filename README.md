@@ -28,10 +28,14 @@ flowchart LR
 ## Engineering Highlights
 
 - Property listing creation, editing, filtering and ownership-related views.
+- **Natural-language-to-SQL filter compiler** ([`api/classes/NaturalLanguageSearch.php`](api/classes/NaturalLanguageSearch.php)) that tokenizes human budget, district, type and amenity phrases and compiles them into parameterized PDO queries via [`api/classes/PropertySearch.php`](api/classes/PropertySearch.php).
+- **Explainable hedonic valuation & yield engine** ([`api/classes/HedonicValuationEngine.php`](api/classes/HedonicValuationEngine.php)) decomposing fair value into structural area, district tier multiplier, amenity vectors and solar orientation, alongside net cap rate and NOI stress metrics.
+- **Atomic escrow state machine & concurrency guard** ([`api/classes/EscrowStateMachine.php`](api/classes/EscrowStateMachine.php)) modeling `LISTED -> RESERVED -> ESCROW_FUNDED -> SETTLED` with optimistic version locking (`409 Conflict` on concurrent buyer races), order/amount/buyer binding, constant-time HMAC-SHA256 webhook verification and idempotency key deduplication.
+- **Canonical cryptographic contract envelope & Merkle audit chain** ([`api/classes/ContractEnvelope.php`](api/classes/ContractEnvelope.php)) providing sorted-JSON canonical serialization, `HMAC-SHA256` authentication, append-only `SHA-256` Merkle root chaining and field-level tamper diff attribution (`diffPayloads`).
+- **Interactive 4-workspace browser studio** ([`demo/index.html`](demo/index.html)) with an NL-to-SQL compiler & SQLi shield inspector, an interactive 3D axonometric multi-story floorplan & 24-hour solar raycaster, a 500-path Monte Carlo equity fan-chart simulator, and a live escrow race + contract tamper lab.
 - Registration/login with password hashing, PHP sessions, email OTP and password-reset flows.
-- Separate admin pages for user status and property administration.
-- Legacy Razorpay order and signature-verification code is retained for review, but both payment endpoints are disabled.
-- PDF contract generation and an experimental document-integrity check.
+- Separate admin pages for user status and property administration protected by session-bound, action-and-record-specific POST tokens.
+- Legacy Razorpay order and signature-verification code is retained for review, while live payment endpoints remain gated behind `503` middleware.
 
 These are implemented code paths, not claims of independently validated security, live payment operation or production scale.
 
@@ -57,7 +61,12 @@ The schema includes users, sessions, email OTPs, admin accounts, properties, loc
 
 ## Setup
 
-For a safe visual preview, open [`demo/index.html`](demo/index.html) locally in a browser. It uses only fictional listings and local assets; it is a standalone interface, not the PHP app, and does not create accounts, connect to services or process payments. Filter the listings using the type selector.
+For a zero-network interactive preview, open [`demo/index.html`](demo/index.html) locally in a browser. It runs entirely client-side with synthetic data across four synchronized workspaces:
+
+1. **01 · NL Search & Parameterized PDO Compiler:** filter six architectural listings or type natural-language queries (e.g. `"sale under 80L in North Quarter with solar and terrace"`) to inspect AST tokens, bound PDO parameters, and SQL injection payload isolation.
+2. **02 · 3D Axonometric Floorplan & 24-Hour Solar Raycaster:** orbit a multi-story 3D architectural model, explode floor layers (`0%–100%`), scrub solar time (`05:30–20:30 IST`) to cast dynamic ground shadows, and toggle cross-ventilation and district risk overlays.
+3. **03 · Hedonic Valuation Waterfall & 500-Path Monte Carlo Lab:** inspect fair-value decomposition and stress-test 10-year net equity trajectories (`P10 / P50 / P90`) across interest rate, down payment, vacancy, and volatility sliders.
+4. **04 · Atomic Escrow FSM & Cryptographic Contract Tamper Studio:** simulate concurrent buyer race conditions (`HTTP 409 Conflict` under optimistic locking vs. legacy non-atomic double-spend), idempotent webhook retries, and live field/HTML-comment tampering against `HMAC-SHA256 + Merkle` contract envelopes.
 
 For source review in an isolated checkout:
 
@@ -81,7 +90,9 @@ Do not expose this checkout publicly or submit real account, identity or payment
 
 ## Checks
 
-Run `php tests/security_test.php` with PHP CLI. It exercises deny-before-dispatch for invalid, inactive, unverified and missing users, database errors, and parameterized listing-filter construction including injection-shaped input. The tests do not connect to MySQL or verify payment behavior. PHP syntax checks can be run with `php -l` on changed PHP files. The standalone demo requires only a browser.
+Run `php tests/security_test.php` with PHP CLI. It exercises deny-before-dispatch for invalid, inactive, unverified and missing users, database errors, parameterized listing-filter construction including injection-shaped input, `ContractEnvelope` canonical signing/Merkle chaining/tamper diffing, `EscrowStateMachine` optimistic locking/idempotency/webhook verification, `HedonicValuationEngine` pricing decomposition, and `NaturalLanguageSearch` AST compilation.
+
+Run `python3 -m unittest discover -s tests -p 'test_flagship_studio.py' -v` with Python 3 and Node.js to verify the backend engine contracts, the 4-workspace HTML/CSS studio structure, and the browser studio's SHA-256/HMAC-SHA256 implementation, NL-to-SQL compiler, hedonic valuation math, and contract tamper detection.
 
 Run `python3 -m unittest discover -s tests -p 'test_admin_actions.py' -v` with Python 3 and PHP CLI for the admin-action HTTP regressions. They start a loopback-only PHP server in a disposable fixture, exercise the real admin forms/auth guard/handlers, and replace only database/bootstrap dependencies with synthetic doubles. Set `ADMIN_TEST_PHP` if PHP is not on PATH. The suite checks rejected GET/HEAD/OPTIONS requests, anonymous sessions, malformed IDs, missing/invalid/cross-session/action/record tokens, and authorized form submissions. Admin status changes now require POST with a session-bound, action-and-record-specific token and redirect with 303.
 

@@ -13,6 +13,11 @@ use Smalot\PdfParser\Parser;
 use Razorpay\Api\Api;
 use Razorpay\Api\Errors\SignatureVerificationError;
 
+require_once __DIR__ . '/../api/classes/ContractEnvelope.php';
+require_once __DIR__ . '/../api/classes/EscrowStateMachine.php';
+require_once __DIR__ . '/../api/classes/HedonicValuationEngine.php';
+require_once __DIR__ . '/../api/classes/NaturalLanguageSearch.php';
+
 $app->get('/property/list', function (Request $request, Response $response) use ($app) {   
     return $this->get('renderer')->render($response, 'myListing.php',['route'=>$app->getRouteCollector()->getRouteParser()]);
 })->setName('myPropertyList')->add($authMiddleware);
@@ -678,5 +683,48 @@ $app->post('/property/{uid}/edit', function (Request $request, Response $respons
 
 })->setName('editPoperty')->add($authMiddleware);
 
+$app->get('/property/search/nl', function (Request $request, Response $response) {
+    $params = $request->getQueryParams();
+    $query = isset($params['q']) ? (string) $params['q'] : '';
+    $compiled = NaturalLanguageSearch::parseAndCompile($query);
+    $payload = $compiled === false
+        ? ['ok' => false, 'error' => 'Invalid natural-language search filter']
+        : ['ok' => true, 'ast' => $compiled['ast'], 'bound_params_count' => count($compiled['params'])];
+    $response->getBody()->write(json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    return $response->withHeader('Content-Type', 'application/json; charset=utf-8')->withStatus($compiled === false ? 400 : 200);
+})->setName('nlPropertySearch')->add($authMiddleware);
+
+$app->get('/property/{uid}/valuation', function (Request $request, Response $response, $args) {
+    $db = Database::getInstance();
+    Property::constructStatic($db);
+    $propertyDetail = Property::fetchPropertyByUID($args['uid']);
+    if (!$propertyDetail) {
+        $response->getBody()->write(json_encode(['ok' => false, 'error' => 'Property not found']));
+        return $response->withHeader('Content-Type', 'application/json; charset=utf-8')->withStatus(404);
+    }
+    $amenities = json_decode((string) ($propertyDetail['amenity'] ?? '[]'), true);
+    $valuation = HedonicValuationEngine::evaluate([
+        'plot_size_sqm' => (float) $propertyDetail['property_size'],
+        'price_inr' => (float) $propertyDetail['price'],
+        'location_id' => (int) $propertyDetail['location_id'],
+        'property_type' => (string) $propertyDetail['property_type'],
+        'amenities' => is_array($amenities) ? $amenities : [],
+    ]);
+    $response->getBody()->write(json_encode(['ok' => true, 'valuation' => $valuation], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    return $response->withHeader('Content-Type', 'application/json; charset=utf-8');
+})->setName('propertyHedonicValuation')->add($authMiddleware);
+
+$app->post('/property/{uid}/contract/verify-envelope', function (Request $request, Response $response) {
+    $body = $request->getParsedBody();
+    if (!is_array($body) || !isset($body['envelope']) || !is_array($body['envelope'])) {
+        $response->getBody()->write(json_encode(['ok' => false, 'error' => 'Missing contract envelope payload']));
+        return $response->withHeader('Content-Type', 'application/json; charset=utf-8')->withStatus(400);
+    }
+    $secret = str_pad((string) Config::SERVER_PRIVATE_KEY, 32, '_hmac_contract_v2');
+    $reference = isset($body['reference_payload']) && is_array($body['reference_payload']) ? $body['reference_payload'] : null;
+    $verification = ContractEnvelope::verifyContract($body['envelope'], $secret, $reference);
+    $response->getBody()->write(json_encode(['ok' => true, 'verification' => $verification], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    return $response->withHeader('Content-Type', 'application/json; charset=utf-8');
+})->setName('verifyContractEnvelope')->add($authMiddleware);
 
 ?>

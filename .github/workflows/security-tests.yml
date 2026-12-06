@@ -20,3 +20,5 @@ jobs:
         run: php tests/security_test.php
       - name: Exercise admin HTTP regressions with synthetic data
         run: python3 -m unittest discover -s tests -p 'test_admin_actions.py' -v
+      - name: Exercise flagship studio and crypto/quant engine tests
+        run: python3 -m unittest discover -s tests -p 'test_flagship_studio.py' -v
