@@ -571,6 +571,48 @@
           </div>
         </div>
       </div>
+
+      <!-- Automated Security Anomaly & Fraud Monitor (SecurityAnomalyMonitor.php mirror) -->
+      <div class="security-card anomaly-card" id="anomaly-monitor-panel">
+        <div class="card-head-split">
+          <div>
+            <h3>Automated Fraud &amp; Suspicious Transaction Monitor (<code>SecurityAnomalyMonitor.php</code>)</h3>
+            <p class="sub-note">Real-time 0–100 behavioral &amp; valuation risk engine combining self-dealing detection, checkout price integrity, OTP velocity, HMAC signature failures, and Hedonic fair-value deviation.</p>
+          </div>
+          <span id="anomaly-verdict-pill" class="pill-emerald">ALLOW · RISK 0/100</span>
+        </div>
+
+        <div class="tamper-presets">
+          <button type="button" class="chip-btn" data-fraud-preset="clean">✅ Verified Buyer Checkout</button>
+          <button type="button" class="chip-btn chip-danger" data-fraud-preset="self-dealing">🚫 Self-Dealing + Shared IP</button>
+          <button type="button" class="chip-btn chip-danger" data-fraud-preset="price-tamper">💸 Checkout Price Tampering</button>
+          <button type="button" class="chip-btn chip-danger" data-fraud-preset="otp-bait">🔥 OTP Brute-Force + Bait Pricing</button>
+        </div>
+
+        <div class="anomaly-grid">
+          <div class="anomaly-meter-box">
+            <div class="panel-header-bar">
+              <span>COMPOSITE RISK SCORE</span>
+              <span id="anomaly-score-num" class="code-tag">0 / 100</span>
+            </div>
+            <div class="risk-bar-track">
+              <div id="anomaly-risk-bar" class="risk-bar-fill" style="width: 4%;"></div>
+            </div>
+            <div class="risk-thresholds">
+              <span>0–34 ALLOW</span>
+              <span>35–69 CHALLENGE STEP-UP</span>
+              <span>70–100 BLOCK &amp; ALERT</span>
+            </div>
+          </div>
+          <div class="anomaly-signals-box">
+            <div class="panel-header-bar">
+              <span>WEIGHTED RISK SIGNALS</span>
+              <span id="anomaly-signal-count" class="code-tag">0 SIGNALS</span>
+            </div>
+            <div id="anomaly-signals-list" class="audit-log-box" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 

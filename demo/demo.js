@@ -1404,6 +1404,114 @@ document.querySelectorAll('[data-tamper]').forEach(btn => {
   });
 });
 
+// --- Automated Security Anomaly & Fraud Monitor (mirrors api/classes/SecurityAnomalyMonitor.php) ---
+function evaluateTransactionRisk(ctx) {
+  let score = 0;
+  const signals = [];
+
+  if (ctx.buyer_id > 0 && ctx.buyer_id === ctx.seller_id) {
+    score += 80;
+    signals.push({ code: 'SELF_DEALING_ATTEMPT', weight: 80, detail: 'Buyer and seller account IDs are identical.' });
+  }
+  if (ctx.buyer_ip && ctx.seller_ip && ctx.buyer_ip === ctx.seller_ip && ctx.buyer_ip !== '127.0.0.1') {
+    score += 38;
+    signals.push({ code: 'SHARED_NETWORK_COLLUSION', weight: 38, detail: `Shared external IP (${ctx.buyer_ip}) between buyer and seller.` });
+  }
+  if (ctx.quoted_price_inr != null && ctx.current_price_inr != null && Math.abs(ctx.quoted_price_inr - ctx.current_price_inr) > 0.01) {
+    score += 75;
+    signals.push({ code: 'CHECKOUT_PRICE_MISMATCH', weight: 75, detail: `Submitted ₹${ctx.quoted_price_inr.toLocaleString('en-IN')} diverges from canonical ₹${ctx.current_price_inr.toLocaleString('en-IN')}.` });
+  }
+  if ((ctx.failed_signature_attempts || 0) >= 1) {
+    const w = Math.min(75, 45 + (ctx.failed_signature_attempts - 1) * 15);
+    score += w;
+    signals.push({ code: 'SIGNATURE_TAMPER_ATTEMPT', weight: w, detail: `Detected ${ctx.failed_signature_attempts} forged HMAC signature attempt(s).` });
+  }
+  if ((ctx.failed_otp_15m || 0) >= 5) {
+    score += 50;
+    signals.push({ code: 'OTP_BRUTE_FORCE_VELOCITY', weight: 50, detail: `${ctx.failed_otp_15m} failed OTP checks in 15 minutes.` });
+  } else if ((ctx.failed_otp_15m || 0) >= 3) {
+    score += 22;
+    signals.push({ code: 'ELEVATED_OTP_FAILURES', weight: 22, detail: `${ctx.failed_otp_15m} failed OTP attempts in 15 minutes.` });
+  }
+  if ((ctx.reservations_last_10m || 0) >= 4) {
+    score += 42;
+    signals.push({ code: 'ESCROW_LOCK_SQUATTING', weight: 42, detail: `${ctx.reservations_last_10m} rapid reservation locks in 10 minutes.` });
+  }
+  if (ctx.hedonic_delta_pct != null && ctx.hedonic_delta_pct <= -45) {
+    score += 36;
+    signals.push({ code: 'EXTREME_UNDERPRICING_BAIT', weight: 36, detail: `Listed ${ctx.hedonic_delta_pct.toFixed(1)}% below Hedonic fair value.` });
+  }
+  if (!ctx.is_kyc_verified) {
+    score += 45;
+    signals.push({ code: 'UNVERIFIED_KYC_CHECKOUT', weight: 45, detail: 'Checkout attempted without verified e-KYC.' });
+  }
+
+  const risk_score = Math.min(100, score);
+  const action = risk_score >= 70 ? 'BLOCK_AND_ALERT' : (risk_score >= 35 ? 'CHALLENGE_STEP_UP' : 'ALLOW');
+  return { risk_score, action, signals };
+}
+
+function renderAnomalyPreset(presetName) {
+  const prop = PROPERTIES[activePropId] || PROPERTIES.prop_willow_01;
+  const scenarios = {
+    'clean': {
+      buyer_id: 24, seller_id: 10, buyer_ip: '203.0.113.41', seller_ip: '198.51.100.12',
+      quoted_price_inr: prop.priceInr, current_price_inr: prop.priceInr,
+      failed_otp_15m: 0, failed_signature_attempts: 0, reservations_last_10m: 1,
+      hedonic_delta_pct: -7.8, is_kyc_verified: true
+    },
+    'self-dealing': {
+      buyer_id: 10, seller_id: 10, buyer_ip: '203.0.113.88', seller_ip: '203.0.113.88',
+      quoted_price_inr: prop.priceInr, current_price_inr: prop.priceInr,
+      failed_otp_15m: 0, failed_signature_attempts: 0, reservations_last_10m: 2,
+      hedonic_delta_pct: 2.0, is_kyc_verified: true
+    },
+    'price-tamper': {
+      buyer_id: 99, seller_id: 10, buyer_ip: '203.0.113.99', seller_ip: '198.51.100.12',
+      quoted_price_inr: Math.round(prop.priceInr * 0.15), current_price_inr: prop.priceInr,
+      failed_otp_15m: 1, failed_signature_attempts: 1, reservations_last_10m: 1,
+      hedonic_delta_pct: -7.8, is_kyc_verified: true
+    },
+    'otp-bait': {
+      buyer_id: 77, seller_id: 10, buyer_ip: '192.0.2.55', seller_ip: '198.51.100.12',
+      quoted_price_inr: prop.priceInr, current_price_inr: prop.priceInr,
+      failed_otp_15m: 6, failed_signature_attempts: 0, reservations_last_10m: 5,
+      hedonic_delta_pct: -54.0, is_kyc_verified: false
+    }
+  };
+  const report = evaluateTransactionRisk(scenarios[presetName] || scenarios.clean);
+  const pill = document.querySelector('#anomaly-verdict-pill');
+  const scoreTag = document.querySelector('#anomaly-score-num');
+  const bar = document.querySelector('#anomaly-risk-bar');
+  const sigCount = document.querySelector('#anomaly-signal-count');
+  const sigList = document.querySelector('#anomaly-signals-list');
+
+  if (pill) {
+    pill.textContent = `${report.action} · RISK ${report.risk_score}/100`;
+    pill.className = report.action === 'BLOCK_AND_ALERT' ? 'pill-danger' : (report.action === 'CHALLENGE_STEP_UP' ? 'pill-gold' : 'pill-emerald');
+  }
+  if (scoreTag) scoreTag.textContent = `${report.risk_score} / 100`;
+  if (bar) {
+    bar.style.width = `${Math.max(4, report.risk_score)}%`;
+    bar.style.background = report.action === 'BLOCK_AND_ALERT' ? '#ef4444' : (report.action === 'CHALLENGE_STEP_UP' ? '#f59e0b' : '#10b981');
+  }
+  if (sigCount) sigCount.textContent = `${report.signals.length} SIGNAL${report.signals.length === 1 ? '' : 'S'}`;
+  if (sigList) {
+    if (report.signals.length === 0) {
+      sigList.innerHTML = '<div class="audit-row log-ok">[ALLOW] All behavioral, valuation, e-KYC, and price-binding invariants satisfied.</div>';
+    } else {
+      sigList.innerHTML = report.signals.map(s =>
+        `<div class="audit-row ${s.weight >= 45 ? 'log-err' : 'log-warn'}">[+${s.weight} · ${s.code}] ${s.detail}</div>`
+      ).join('');
+    }
+  }
+}
+
+document.querySelectorAll('[data-fraud-preset]').forEach(btn => {
+  btn.addEventListener('click', () => renderAnomalyPreset(btn.dataset.fraudPreset));
+});
+
 // Initialize Studio on load
 refreshMarketplaceFilters();
 selectProperty('prop_willow_01');
+renderAnomalyPreset('clean');
