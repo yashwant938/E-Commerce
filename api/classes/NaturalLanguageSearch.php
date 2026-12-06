@@ -81,7 +81,7 @@ class NaturalLanguageSearch
         $minBudget = '';
         $maxBudget = '';
 
-        if (preg_match('/\bbetween\s+([0-9]+(?:\.[0-9]+)?\s*(?:cr|crore|l|lac|lakh|k|thousand)?)\s+(?:and|to|-)\s+([0-9]+(?:\.[0-9]+)?\s*(?:cr|crore|l|lac|lakh|k|thousand)?)/', $normalized, $m)) {
+        if (preg_match('/\bbetween\s+(?:₹|rs\.?|inr)?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cr|crore|l|lac|lakh|k|thousand)?)\s+(?:and|to|-)\s+(?:₹|rs\.?|inr)?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cr|crore|l|lac|lakh|k|thousand)?)/u', $normalized, $m)) {
             $parsedMin = self::parseIndianAmount($m[1]);
             $parsedMax = self::parseIndianAmount($m[2]);
             if ($parsedMin !== null && $parsedMax !== null) {
@@ -91,14 +91,14 @@ class NaturalLanguageSearch
                 $tokens[] = ['kind' => 'MAX_BUDGET', 'label' => 'MAX ₹' . number_format((float) $maxBudget), 'value' => $maxBudget];
             }
         } else {
-            if (preg_match('/\b(?:under|below|max|upto|up to|less than|<=)\s*₹?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cr|crore|l|lac|lakh|k|thousand)?)/', $normalized, $m)) {
+            if (preg_match('/\b(?:under|below|max|upto|up to|less than|<=)\s*(?:₹|rs\.?|inr)?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cr|crore|l|lac|lakh|k|thousand)?)/u', $normalized, $m)) {
                 $parsedMax = self::parseIndianAmount($m[1]);
                 if ($parsedMax !== null) {
                     $maxBudget = (string) $parsedMax;
                     $tokens[] = ['kind' => 'MAX_BUDGET', 'label' => 'MAX ₹' . number_format((float) $maxBudget), 'value' => $maxBudget];
                 }
             }
-            if (preg_match('/\b(?:over|above|min|from|more than|>=)\s*₹?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cr|crore|l|lac|lakh|k|thousand)?)/', $normalized, $m)) {
+            if (preg_match('/\b(?:over|above|min|from|more than|>=)\s*(?:₹|rs\.?|inr)?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cr|crore|l|lac|lakh|k|thousand)?)/u', $normalized, $m)) {
                 $parsedMin = self::parseIndianAmount($m[1]);
                 if ($parsedMin !== null) {
                     $minBudget = (string) $parsedMin;
