@@ -14,6 +14,12 @@ require_once __DIR__ . '/../api/classes/API.class.php';
 require_once __DIR__ . '/../api/classes/QueryCache.php';
 require_once __DIR__ . '/../files/include/php-csrf.php';
 
+set_exception_handler(function (Throwable $e) {
+    $msg = sprintf('%s: %s (%s:%d)', get_class($e), $e->getMessage(), basename($e->getFile()), $e->getLine());
+    fwrite(STDERR, "::error::{$msg}\n");
+    exit(1);
+});
+
 function check($condition, $message) {
     if (!$condition) {
         throw new RuntimeException($message);

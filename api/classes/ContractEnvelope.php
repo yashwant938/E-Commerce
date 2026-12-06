@@ -103,7 +103,7 @@ class ContractEnvelope
     /**
      * Verify a signed contract envelope and return detailed verification telemetry.
      */
-    public static function verifyContract(array $envelope, $secretKey, array $referencePayload = null)
+    public static function verifyContract(array $envelope, $secretKey, ?array $referencePayload = null)
     {
         if (!isset($envelope['payload']) || !is_array($envelope['payload'])) {
             return ['valid' => false, 'reason' => 'Missing contract payload array.', 'tampered_fields' => []];
