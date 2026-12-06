@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 340" width="840" height="340">
+  <rect width="840" height="340" rx="14" fill="#0f172a"/>
+  <text x="24" y="36" fill="#f8fafc" font-size="18" font-weight="700" font-family="system-ui, sans-serif">Concurrent Checkout Oversell Stress Test (Single Hot Property)</text>
+  <text x="24" y="56" fill="#94a3b8" font-size="12" font-family="system-ui, sans-serif">Expected invariant: exactly 1 buyer settles; all other concurrent buyers receive 409 Conflict</text>
+  <rect x="520" y="20" width="12" height="12" rx="3" fill="#ef4444"/><text x="538" y="30" fill="#cbd5e1" font-size="11.5" font-family="system-ui, sans-serif">Legacy Non-Atomic</text>
+  <rect x="670" y="20" width="12" height="12" rx="3" fill="#10b981"/><text x="688" y="30" fill="#cbd5e1" font-size="11.5" font-family="system-ui, sans-serif">Optimistic Lock</text>
+  <line x1="60" y1="255" x2="790" y2="255" stroke="#334155" stroke-width="1.5"/>
+  
+        <rect x="110" y="159.6" width="64" height="95.4" rx="6" fill="#ef4444" opacity="0.9"/>
+        <text x="142" y="151.6" text-anchor="middle" fill="#fca5a5" font-size="12" font-family="monospace">46 sold</text>
+        <rect x="186" y="241.0" width="64" height="14.0" rx="6" fill="#10b981"/>
+        <text x="218" y="233.0" text-anchor="middle" fill="#6ee7b7" font-size="12" font-family="monospace">1 sold</text>
+        <text x="180" y="278" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="600">50 Concurrent Buyers</text>
+        <text x="180" y="296" text-anchor="middle" fill="#94a3b8" font-size="11">49 blocked w/ HTTP 409</text>
+        
+        <rect x="340" y="95.4" width="64" height="159.6" rx="6" fill="#ef4444" opacity="0.9"/>
+        <text x="372" y="87.4" text-anchor="middle" fill="#fca5a5" font-size="12" font-family="monospace">77 sold</text>
+        <rect x="416" y="241.0" width="64" height="14.0" rx="6" fill="#10b981"/>
+        <text x="448" y="233.0" text-anchor="middle" fill="#6ee7b7" font-size="12" font-family="monospace">1 sold</text>
+        <text x="410" y="278" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="600">100 Concurrent Buyers</text>
+        <text x="410" y="296" text-anchor="middle" fill="#94a3b8" font-size="11">99 blocked w/ HTTP 409</text>
+        
+        <rect x="570" y="85.0" width="64" height="170.0" rx="6" fill="#ef4444" opacity="0.9"/>
+        <text x="602" y="77.0" text-anchor="middle" fill="#fca5a5" font-size="12" font-family="monospace">82 sold</text>
+        <rect x="646" y="241.0" width="64" height="14.0" rx="6" fill="#10b981"/>
+        <text x="678" y="233.0" text-anchor="middle" fill="#6ee7b7" font-size="12" font-family="monospace">1 sold</text>
+        <text x="640" y="278" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="600">250 Concurrent Buyers</text>
+        <text x="640" y="296" text-anchor="middle" fill="#94a3b8" font-size="11">249 blocked w/ HTTP 409</text>
+        
+</svg>

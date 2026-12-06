@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 390" width="840" height="390">
+  <rect width="840" height="390" rx="14" fill="#0f172a"/>
+  <text x="24" y="36" fill="#f8fafc" font-size="18" font-weight="700" font-family="system-ui, sans-serif">Database Query Latency: Legacy Unindexed vs. Modernized Schema</text>
+  <text x="24" y="56" fill="#94a3b8" font-size="12" font-family="system-ui, sans-serif">Measured on 25,000 properties · 2,500 users · 7,500 auth tokens (SQLite 3.49 WAL local benchmark)</text>
+  <rect x="570" y="20" width="12" height="12" rx="3" fill="#ef4444"/><text x="588" y="30" fill="#cbd5e1" font-size="11.5" font-family="system-ui, sans-serif">Legacy (db.sql)</text>
+  <rect x="692" y="20" width="12" height="12" rx="3" fill="#10b981"/><text x="710" y="30" fill="#cbd5e1" font-size="11.5" font-family="system-ui, sans-serif">Optimized</text>
+  <line x1="220" y1="74" x2="220" y2="365" stroke="#334155" stroke-width="1"/>
+  
+        <text x="24" y="108" fill="#e2e8f0" font-size="13" font-weight="600">Filtered Search (p50)</text>
+        <rect x="220" y="92" width="6.0" height="16" rx="4" fill="#ef4444" opacity="0.88"/>
+        <text x="232.0" y="105" fill="#fca5a5" font-size="11.5" font-family="monospace">8.41 ms</text>
+        <rect x="220" y="114" width="6.0" height="16" rx="4" fill="#10b981"/>
+        <text x="232.0" y="127" fill="#6ee7b7" font-size="11.5" font-family="monospace">3.05 ms (2.8x faster)</text>
+        
+        <text x="24" y="176" fill="#e2e8f0" font-size="13" font-weight="600">Filtered Search (p95)</text>
+        <rect x="220" y="160" width="6.0" height="16" rx="4" fill="#ef4444" opacity="0.88"/>
+        <text x="232.0" y="173" fill="#fca5a5" font-size="11.5" font-family="monospace">11.02 ms</text>
+        <rect x="220" y="182" width="6.0" height="16" rx="4" fill="#10b981"/>
+        <text x="232.0" y="195" fill="#6ee7b7" font-size="11.5" font-family="monospace">4.20 ms (2.6x faster)</text>
+        
+        <text x="24" y="244" fill="#e2e8f0" font-size="13" font-weight="600">UID Lookup (p50)</text>
+        <rect x="220" y="228" width="6.0" height="16" rx="4" fill="#ef4444" opacity="0.88"/>
+        <text x="232.0" y="241" fill="#fca5a5" font-size="11.5" font-family="monospace">4.32 ms</text>
+        <rect x="220" y="250" width="6.0" height="16" rx="4" fill="#10b981"/>
+        <text x="232.0" y="263" fill="#6ee7b7" font-size="11.5" font-family="monospace">0.04 ms (96.0x faster)</text>
+        
+        <text x="24" y="312" fill="#e2e8f0" font-size="13" font-weight="600">Admin N+1 vs CTE (p50)</text>
+        <rect x="220" y="296" width="430.0" height="16" rx="4" fill="#ef4444" opacity="0.88"/>
+        <text x="656.0" y="309" fill="#fca5a5" font-size="11.5" font-family="monospace">15041.78 ms</text>
+        <rect x="220" y="318" width="6.0" height="16" rx="4" fill="#10b981"/>
+        <text x="232.0" y="331" fill="#6ee7b7" font-size="11.5" font-family="monospace">3.27 ms (4605.8x faster)</text>
+        
+</svg>
