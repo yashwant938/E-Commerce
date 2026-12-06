@@ -17,6 +17,10 @@ class FlagshipStudioTests(unittest.TestCase):
             'api/classes/EscrowStateMachine.php': ['class EscrowStateMachine', 'function reserveProperty', 'function confirmEscrowAndSettle', 'function signGatewayPayment'],
             'api/classes/HedonicValuationEngine.php': ['class HedonicValuationEngine', 'function evaluate'],
             'api/classes/NaturalLanguageSearch.php': ['class NaturalLanguageSearch', 'function parseAndCompile', 'function parseIndianAmount'],
+            'api/classes/SecurityAnomalyMonitor.php': ['class SecurityAnomalyMonitor', 'function evaluateTransaction'],
+            'api/classes/FileUploadGuard.php': ['class FileUploadGuard', 'function validatePdfBuffer', 'function validateImageBuffer', 'function safeUnlink'],
+            'api/classes/RateLimiter.php': ['class RateLimiter', 'function consume', 'function reset'],
+            'api/classes/SecurityBootstrap.php': ['class SecurityBootstrap', 'function startSecureSession', 'function securityHeaders'],
         }
         for rel_path, signatures in expected_classes.items():
             full_path = REPO / rel_path
